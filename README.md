@@ -136,36 +136,34 @@ Accepts a JSON array of packages:
 
 ## Packing Approach
 
-Implemented in [`app/packer.py`](app/packer.py):
+Implemented in [`app/packer.py`](app/packer.py) using a straightforward **First-Fit Decreasing (FFD)** heuristic:
 
-1. **Upfront validation**: Reject duplicate package IDs and verify that every package can fit alone in at least one box from the catalogue. All unpackable items are collected and reported together.
-2. **First-Fit Decreasing (FFD)**: Sort packages descending by volume (tie-breakers: weight, largest dimension, ID).
-3. **3D Guillotine Free-Space Heuristic**:
-   - Each open box tracks remaining weight and a list of disjoint axis-aligned free cuboids (starting with the full box dimensions).
-   - Packages may be rotated orthogonally (90°) in any of their unique axis-aligned orientations.
-   - Placing a package chooses the smallest free cuboid that fits it (best-fit) and splits the leftover space into up to three **strictly disjoint** cuboids, giving the full cross-section to the axis with the largest remaining slack. This guarantees zero overlaps and avoids the false positives of volume-only checks.
-4. **Minimize box count**: When a new box must be opened, the largest available box that can hold the package is opened so subsequent items can share it.
-5. **Right-sizing pass**: After all items are placed, each box is downsized to the smallest catalogue box (by volume) that still holds all of its assigned packages.
+1. **Validate upfront**: Reject duplicate package IDs and check that every package can fit alone in at least one box. All unpackable packages are reported together.
+2. **Sort largest-first**: Sort packages by descending volume (tie-breaker: descending weight).
+3. **Rule for "fits"**: A package can be added to an open box if:
+   - the package itself fits inside the box's dimensions (90° rotation allowed by comparing sorted dimensions),
+   - the remaining volume is enough for the package's volume, and
+   - the remaining weight capacity is enough for the package's weight.
+4. **Minimize box count**: When a new box is needed, open the largest available box so subsequent items can share it.
+5. **Right-size**: After all packages are placed, replace each used box with the smallest catalogue box (by volume) that still satisfies the size, volume, and weight rules for its assigned packages.
 
 ---
 
 ## Assumptions
 
-- **Units**: Package dimensions/weight and box dimensions/maxWeight use consistent units (no unit conversion is performed).
-- **Multiple items per box**: Supported, subject to both geometric non-overlap and total weight capacity.
-- **Rotation**: Packages are rigid cuboids that can be rotated orthogonally by 90° along any axis (no "this side up" constraint).
-- **No padding / wall thickness**: Box dimensions represent usable internal dimensions, and zero clearance is assumed (exact boundary fits are allowed).
-- **Unpackable items**: The entire request is rejected with `422` rather than partially packing or returning a `500`.
-- **Empty input**: Valid request; 0 packages require 0 boxes.
-- **Unique IDs**: Each package in a request has a unique `id` (integer or string). Duplicate IDs are rejected with `422`.
-- **Positive values**: Dimensions and weight must be strictly greater than `0`.
+- **Consistent units**: Package and box dimensions/weights use the same units.
+- **Multiple items per box**: Allowed, bounded by single-item dimensions, total volume, and max weight.
+- **Rotation**: Packages may be rotated orthogonally by 90° along any axis.
+- **Internal dimensions**: No extra padding or wall thickness is assumed; exact boundary fits are allowed.
+- **Unpackable items**: Reject the request with `422` and report every unpackable package with the reason.
+- **Empty input**: Valid request returning `0` boxes.
+- **Unique positive input**: Package IDs must be unique; dimensions and weight must be greater than `0`.
 
 ---
 
 ## Trade-offs & Future Improvements
 
-- **Heuristic vs. optimal**: 3D bin-packing is NP-hard. The guillotine free-space heuristic is fast, deterministic, easy to reason about, and never produces overlapping placements, though it can occasionally miss a tighter non-guillotine arrangement.
-- **Box cost vs. box count**: Right-sizing minimizes volume, not monetary shipping cost or dimensional weight. With a real carrier pricing model, we could optimize total shipping cost directly.
-- **Split-space fragmentation**: Free-space splitting does not merge adjacent free cuboids or track full 3D `(x, y, z)` coordinates (maximal-rectangles / extreme-points would improve packing density on heterogeneous orders and return physical coordinates for warehouse pick-and-pack).
-- **Physical constraints**: Future enhancements could add fragile/non-stackable flags, "this side up" orientation locks, padding/cushioning margins, and per-box void-fill reporting.
-- **Observability & runtime**: Adding structured logging, request-size limits, and CI (linting + type checking + pytest) would harden the service for production.
+- **Volume check vs. full 3D placement**: Checking remaining volume plus single-item dimensions is simple, fast, and easy to reason about, though two oddly shaped items whose volumes sum below the box volume could still fail to fit physically without overlapping. With more time, I would add a 3D coordinate placement check (e.g. shelf or extreme-point packing).
+- **Heuristic vs. optimal**: First-Fit Decreasing is fast and predictable, but not guaranteed to find the globally optimal packing for all inputs.
+- **Cost vs. box count**: Right-sizing picks the smallest box by volume. In production, we could optimize total carrier shipping cost instead.
+- **Extra constraints**: Fragile flags, non-stackable items, "this side up" rules, and padding margins could be added next.
