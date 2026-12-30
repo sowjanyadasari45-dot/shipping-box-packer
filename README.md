@@ -20,8 +20,7 @@ A small **Python (FastAPI)** HTTP service that calculates how many shipping boxe
 ├── tests/
 │   ├── test_api.py      # HTTP endpoint integration tests
 │   └── test_packer.py   # Unit tests for packing logic, edge cases, and catalogue loader
-├── requirements.txt
-└── requirements-dev.txt
+└── requirements.txt
 ```
 
 ---
@@ -57,7 +56,7 @@ Interactive OpenAPI docs are available at `http://localhost:8000/docs`.
 ### Running tests
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 pytest
 ```
 
