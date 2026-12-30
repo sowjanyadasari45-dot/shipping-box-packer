@@ -20,7 +20,6 @@ A small **Python (FastAPI)** HTTP service that calculates how many shipping boxe
 ├── tests/
 │   ├── test_api.py      # HTTP endpoint integration tests
 │   └── test_packer.py   # Unit tests for packing logic, edge cases, and catalogue loader
-├── pyproject.toml
 ├── requirements.txt
 └── requirements-dev.txt
 ```
