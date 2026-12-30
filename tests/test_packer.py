@@ -1,5 +1,3 @@
-"""Unit tests for the packing logic."""
-
 import pytest
 
 from app.config import load_boxes

@@ -1,5 +1,3 @@
-"""API integration tests for the FastAPI endpoints."""
-
 from fastapi.testclient import TestClient
 
 from app.main import app
