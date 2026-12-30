@@ -1,5 +1,3 @@
-"""Simple First-Fit Decreasing packing logic for shipping boxes."""
-
 from typing import List
 
 from app.exceptions import DuplicatePackageIdError, UnpackablePackageError
@@ -33,8 +31,6 @@ def _explain_unpackable(package: Package, boxes: List[Box]) -> str:
 
 
 class OpenBox:
-    """Tracks packages placed into a single shipping box."""
-
     def __init__(self, box: Box) -> None:
         self.box = box
         self.packages: List[Package] = []
@@ -42,13 +38,6 @@ class OpenBox:
         self.total_weight: float = 0.0
 
     def can_add(self, package: Package) -> bool:
-        """Check whether a package can share this box.
-
-        Rule:
-        - package itself fits the box dimensions (rotation allowed),
-        - remaining volume is enough for the package volume,
-        - remaining weight capacity is enough for the package weight.
-        """
         if not fits_dimensions(package, self.box):
             return False
         if self.used_volume + package.volume > self.box.volume:
@@ -64,7 +53,6 @@ class OpenBox:
 
 
 def _choose_smallest_box(open_box: OpenBox, boxes_smallest_first: List[Box]) -> Box:
-    """Pick the smallest box type that still holds all packages in open_box."""
     for box in boxes_smallest_first:
         if box.volume < open_box.used_volume:
             continue
@@ -76,15 +64,6 @@ def _choose_smallest_box(open_box: OpenBox, boxes_smallest_first: List[Box]) -> 
 
 
 def pack_packages(packages: List[Package], boxes: List[Box]) -> List[OpenBox]:
-    """Pack packages into shipping boxes using First-Fit Decreasing.
-
-    Steps:
-    1. Reject duplicate IDs and any package that fits in no box.
-    2. Sort packages from largest volume to smallest.
-    3. Place each package into the first open box that has space and weight left.
-       If none fits, open the largest available box so other items can share it.
-    4. Downsize each used box to the smallest catalogue box that fits its items.
-    """
     if not packages:
         return []
 

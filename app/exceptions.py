@@ -1,9 +1,5 @@
-"""Simple domain exceptions for the packing service."""
-
 
 class UnpackablePackageError(Exception):
-    """Raised when one or more packages cannot fit in any available box."""
-
     def __init__(self, unpackable_items):
         self.unpackable_items = unpackable_items
         ids = ", ".join(str(item["id"]) for item in unpackable_items)

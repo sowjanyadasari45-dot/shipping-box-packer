@@ -1,5 +1,3 @@
-"""FastAPI service for calculating required shipping boxes."""
-
 from typing import List
 
 from fastapi import FastAPI, Request
